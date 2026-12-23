@@ -21,9 +21,32 @@ button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--Mixed);outline
 .score{display:grid;grid-template-columns:1fr auto;gap:4px;margin-top:16px}.score strong,.score small{color:var(--text)}
 .bar{grid-column:1/-1;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
 section{margin-top:32px}section h2{margin:0 0 6px}
+header{padding:14px 16px 72px}
+nav{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:center;margin-bottom:34px}
+nav a{color:#fff;text-decoration:none;font-weight:500}nav a:hover,nav a[aria-current]{color:var(--gold);text-decoration:underline}
+.cta{display:inline-block;margin-top:18px;padding:13px 28px;border-radius:999px;background:var(--gold);color:#241500;font-weight:800;text-decoration:none}
+.wide{max-width:900px;margin:0 auto;padding:0 16px 40px}
+.demo{margin-top:-40px;text-align:center}.demo q{font-size:1.3rem}.demo b{display:inline-block;margin-top:14px;padding:6px 24px;border:3px dashed currentColor;border-radius:10px;color:var(--Positive);font-size:1.4rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.grid>*{border-top:5px solid var(--gold);padding-top:10px}.grid h3{margin:0}.grid p{margin:4px 0}
+.grid a{color:inherit;text-decoration:none}.grid a:hover h3{text-decoration:underline}
+footer{text-align:center;padding:24px 16px}
 </style></head><body>
-<header><h1>SentimentSeq AI</h1><p>Is that movie review positive or negative?</p></header>
-<main><div class="panel">
+<header><nav><a href="#home">Home</a><a href="#analyze">Analyze</a><a href="https://drive.google.com/file/d/1Y_d7dLG80gFnOEtjcf5eRHpK5Qx92iER/view?usp=sharing" target="_blank" rel="noopener">Report</a><a href="https://drive.google.com/file/d/1Og7meII1XHV5GafbICUGNZqCAlhmZWX9/view?usp=sharing" target="_blank" rel="noopener">Slides</a><a href="https://github.com/ureedabalouch/SentimentSeq-App" target="_blank" rel="noopener">GitHub</a></nav><h1>SentimentSeq AI</h1><p id="tag">Every review has a verdict.</p><a class="cta" id="cta" href="#analyze">Analyze a review</a></header>
+<div id="home" class="wide">
+<div class="panel demo"><q>A beautiful story, and I loved every minute.</q><br><b>Positive review</b><p>Paste what you thought of a film and see how two neural networks read it.</p></div>
+<section><h2>From opinion to verdict</h2><div class="grid">
+<div><h3>1. Write</h3><p>Sign in and type your review in English, or pick one of our examples.</p></div>
+<div><h3>2. Check</h3><p>A relevance filter looks at whether your text is about a movie.</p></div>
+<div><h3>3. Compare</h3><p>See both models’ scores side by side, and where they disagree.</p></div></div></section>
+<section><h2>Meet the models</h2><div class="grid">
+<div><h3>Simple RNN</h3><p>Reads your review word by word, carrying a short memory forward.</p></div>
+<div><h3>LSTM</h3><p>Uses gates to decide what to remember and forget, which helps with longer reviews.</p></div></div></section>
+<section><h2>Explore the project</h2><div class="grid">
+<div><a href="https://drive.google.com/file/d/1Y_d7dLG80gFnOEtjcf5eRHpK5Qx92iER/view?usp=sharing" target="_blank" rel="noopener"><h3>Project report</h3><p>The written account of the work.</p></a></div>
+<div><a href="https://drive.google.com/file/d/1Og7meII1XHV5GafbICUGNZqCAlhmZWX9/view?usp=sharing" target="_blank" rel="noopener"><h3>Presentation slides</h3><p>The project at a glance.</p></a></div>
+<div><a href="https://github.com/ureedabalouch/SentimentSeq-App" target="_blank" rel="noopener"><h3>Source code</h3><p>The repository on GitHub.</p></a></div></div></section></div>
+<main id="analyze" hidden><div class="panel">
 <form id="auth" hidden><input id="email" type="email" required placeholder="Email" aria-label="Email" autocomplete="email"><input id="pw" type="password" required minlength="6" placeholder="Password" aria-label="Password" autocomplete="current-password"><div class="row"><button value="in">Log in</button><button value="up" class="quiet">Sign up</button></div></form>
 <p id="msg" aria-live="polite">Loading…</p>
 <div id="app" hidden><div class="row end"><button id="bye" class="quiet">Log out</button></div>
@@ -36,6 +59,7 @@ section{margin-top:32px}section h2{margin:0 0 6px}
 </div>
 <section><h2>How it works</h2><p>A relevance check first asks whether your text is about a movie. Then two neural networks, a Simple RNN and an LSTM, each estimate how positive it is. They can be wrong, especially with phrases like “not good”.</p></section>
 </main>
+<footer>SentimentSeq AI, a movie review sentiment project</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -63,8 +87,12 @@ $("auth").onsubmit=async e=>{e.preventDefault();$("msg").textContent="Please wai
  const creds={email:$("email").value,password:$("pw").value};
  const {data,error}=e.submitter?.value==="up"?await sb.auth.signUp({...creds,options:{emailRedirectTo:location.origin}}):await sb.auth.signInWithPassword(creds);
  $("msg").textContent=error?error.message:data.session?"":"Check your email to confirm your account, then log in."};
-(async()=>{try{const c=await (await fetch("/config")).json();sb=supabase.createClient(c.url,c.key);
+(async()=>{try{const c=await (await fetch("/config")).json();
+ if(!c.url||!c.key){$("msg").textContent="Login is not set up: SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is missing on the server.";return}sb=supabase.createClient(c.url,c.key);
  sb.auth.onAuthStateChange((event,session)=>{$("auth").hidden=!!session;$("app").hidden=!session;$("msg").textContent="";if(!session){$("t").value="";$("out").textContent=""}})}
- catch{$("msg").textContent="Login is not set up. Check the Supabase settings on the server."}})();
+ catch{$("msg").textContent="Login could not start. Check that SUPABASE_URL looks like https://yourproject.supabase.co, then reload."}})();
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{$("t").value=b.dataset.s;$("out").textContent=""});
+function route(){const tool=location.hash==="#analyze";$("analyze").hidden=!tool;$("home").hidden=tool;$("cta").hidden=tool;
+ document.querySelectorAll('nav a[href^="#"]').forEach(a=>a.toggleAttribute("aria-current",a.hash===(tool?"#analyze":"#home")));scrollTo(0,0)}
+addEventListener("hashchange",route);route();
 </script></body></html>

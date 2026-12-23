@@ -24,3 +24,7 @@ If you retrain: install tensorflow, then run `python convert_models.py`.
    not the legacy HS256 secret.
 
 Never put the secret key in this project.
+
+## Project links
+- [Report](https://drive.google.com/file/d/1Y_d7dLG80gFnOEtjcf5eRHpK5Qx92iER/view?usp=sharing)
+- [Presentation slides](https://drive.google.com/file/d/1Og7meII1XHV5GafbICUGNZqCAlhmZWX9/view?usp=sharing)

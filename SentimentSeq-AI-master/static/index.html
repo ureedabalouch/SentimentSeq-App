@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SentimentSeq AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#eef0f8;--card:#fff;--text:#1d1733;--line:#cfcbe0;--curtain:#5b1a4a;--gold:#ffc53d;--Positive:#137a4b;--Negative:#c0293a;--Mixed:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#151026;--card:#221a3b;--text:#f1eefb;--line:#40355f;--Positive:#52d396;--Negative:#ff7d8a;--Mixed:#ffc53d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+header{background:radial-gradient(ellipse at top,#8a2a68,var(--curtain) 70%);color:#fff;text-align:center;padding:40px 16px 72px;border-bottom:8px dotted var(--gold)}
+h1{margin:0;font-size:clamp(2.2rem,8vw,3.6rem);font-weight:800;letter-spacing:-.02em;color:var(--gold)}
+header p{margin:8px 0 0}
+main{max-width:660px;margin:-40px auto 0;padding:0 16px 40px}
+.panel{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 14px 34px #1d173333}
+input,textarea{width:100%;margin:6px 0;padding:13px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit}
+button{padding:11px 20px;border:2px solid var(--gold);border-radius:999px;background:var(--gold);color:#241500;font:800 1rem inherit;font-family:inherit;cursor:pointer}
+button.quiet{background:transparent;color:inherit;border-color:var(--line);font-weight:500;padding:6px 14px;font-size:.9rem}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--Mixed);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.end{justify-content:flex-end}
+.ticket{margin:20px 0 6px;padding:14px 28px;text-align:center;border:3px dashed currentColor;border-radius:12px}
+.ticket h2{margin:0;font-size:2rem}.ticket p{margin:0;color:var(--text)}
+.Positive{color:var(--Positive)}.Negative{color:var(--Negative)}.Mixed{color:var(--Mixed)}
+.score{display:grid;grid-template-columns:1fr auto;gap:4px;margin-top:16px}.score strong,.score small{color:var(--text)}
+.bar{grid-column:1/-1;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+section{margin-top:32px}section h2{margin:0 0 6px}
+</style></head><body>
+<header><h1>SentimentSeq AI</h1><p>Is that movie review positive or negative?</p></header>
+<main><div class="panel">
+<form id="auth" hidden><input id="email" type="email" required placeholder="Email" aria-label="Email" autocomplete="email"><input id="pw" type="password" required minlength="6" placeholder="Password" aria-label="Password" autocomplete="current-password"><div class="row"><button value="in">Log in</button><button value="up" class="quiet">Sign up</button></div></form>
+<p id="msg" aria-live="polite">Loading…</p>
+<div id="app" hidden><div class="row end"><button id="bye" class="quiet">Log out</button></div>
+<textarea id="t" rows="6" maxlength="10000" aria-label="Movie review" placeholder="Write your movie review in English…"></textarea>
+<div class="row">Try an example:
+<button class="quiet" data-s="A wonderful movie with great acting and a beautiful story. I loved every minute of this film.">Rave</button>
+<button class="quiet" data-s="Terrible film. The plot was boring, the acting was awful and the whole movie was a waste of time.">Pan</button>
+<button class="quiet" data-s="The movie has some good scenes and decent acting, but the story is too long and often dull.">So-so</button></div>
+<button id="go">Analyze review</button><div id="out" aria-live="polite"></div></div>
+</div>
+<section><h2>How it works</h2><p>A relevance check first asks whether your text is about a movie. Then two neural networks, a Simple RNN and an LSTM, each estimate how positive it is. They can be wrong, especially with phrases like “not good”.</p></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function add(tag,text,parent=$("out")){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+let sb;
+async function post(url,review){const {data}=await sb.auth.getSession();const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session?.access_token},body:JSON.stringify({review})});if(!r.ok)throw Error(r.status);return r.json()}
+function show(list){$("out").textContent="";
+ const same=list[0].sentiment===list[1].sentiment,v=add("div","");v.className="ticket "+(same?list[0].sentiment:"Mixed");
+ add("h2",same?list[0].sentiment+" review":"Mixed verdict",v);
+ add("p",same?"Both models agree.":"The models disagree, so treat this result with caution.",v);
+ for(const p of list){const c=add("div","");c.className="score "+p.sentiment;
+  add("strong",p.model,c);add("span",p.sentiment,c);
+  const pct=(p.positive_probability*100).toFixed(1),bar=add("div","",c);bar.className="bar";add("i","",bar).style.width=pct+"%";
+  add("small",pct+"% positive",c)}}
+async function run(force){const review=$("t").value.trim();if(!review){$("out").textContent="Please write a review first.";return}
+ $("go").disabled=true;$("out").textContent="Analyzing…";
+ try{if(force){show(await Promise.all([post("/predict/rnn",review),post("/predict/lstm",review)]))}
+  else{const d=await post("/predict",review);if(d.predictions){show([d.predictions.rnn,d.predictions.lstm])}
+   else{$("out").textContent="";add("p","This doesn’t look like a movie review.");add("button","Analyze anyway").onclick=()=>run(true)}}}
+ catch(e){$("out").textContent=e.message==="401"?"Your login was not accepted. Log out and log in again.":"Something went wrong. Please try again."}
+ $("go").disabled=false}
+$("go").onclick=()=>run(false);
+$("bye").onclick=()=>sb.auth.signOut();
+$("auth").onsubmit=async e=>{e.preventDefault();$("msg").textContent="Please wait…";
+ const creds={email:$("email").value,password:$("pw").value};
+ const {data,error}=e.submitter?.value==="up"?await sb.auth.signUp({...creds,options:{emailRedirectTo:location.origin}}):await sb.auth.signInWithPassword(creds);
+ $("msg").textContent=error?error.message:data.session?"":"Check your email to confirm your account, then log in."};
+(async()=>{try{const c=await (await fetch("/config")).json();sb=supabase.createClient(c.url,c.key);
+ sb.auth.onAuthStateChange((event,session)=>{$("auth").hidden=!!session;$("app").hidden=!session;$("msg").textContent="";if(!session){$("t").value="";$("out").textContent=""}})}
+ catch{$("msg").textContent="Login is not set up. Check the Supabase settings on the server."}})();
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{$("t").value=b.dataset.s;$("out").textContent=""});
+</script></body></html>

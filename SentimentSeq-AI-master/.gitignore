@@ -1,0 +1,23 @@
+# Local secrets and Python environments
+.env
+.venv/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# IDE and editor-local files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local data and trained model artifacts
+dataset/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
